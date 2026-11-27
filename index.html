@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcours Info 6 mois</title>
+<meta name="theme-color" content="#0f1526">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: encourageant, ludique, net — un coach qui pousse sans infantiliser
+   IDEA: une carte de circuit imprimé : chaque leçon est une pastille de soudure reliée par des pistes
+   PICTURE: le chemin lui-même, en zigzag, pastilles cuivre qui s'allument quand on avance
+   COLOUR and TYPE: encre nuit / blanc, cuivre #e8833a dominant, cyan #2bb3c0 en soutien, rouge pour les cœurs ; Nunito
+   LAYOUT: barre de stats collante, unités en bandes, chemin centré ; leçon en plein écran */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7fb,#0f1526);--card:light-dark(#ffffff,#18203a);--ink:light-dark(#14192b,#eef1fa);
+--mute:light-dark(#5d6680,#9aa4c2);--line:light-dark(#dfe3ee,#2a3456);
+--cu:#e8833a;--cu2:#c4621c;--cy:#2bb3c0;--cy2:#1d8b96;--red:#e5484d;--ok:#2f9e5b;--ok2:#227a45;--lock:light-dark(#cfd4e2,#323c5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+.top .in{max-width:720px;margin:auto;display:flex;align-items:center;gap:18px;padding:10px 16px;flex-wrap:wrap}
+.top h1{font-size:20px;margin:0 auto 0 0;font-weight:900;letter-spacing:-.01em}
+.stat{display:flex;align-items:center;gap:6px;font-weight:800;font-size:17px}
+.stat svg{width:24px;height:24px}
+.wrap{max-width:720px;margin:auto;padding:8px 16px 60px}
+.intro{padding:22px 0 6px}.intro h2{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 8px;font-weight:900;text-wrap:balance}
+.intro p{margin:0;color:var(--mute);max-width:60ch}
+.goal{margin-top:16px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.goal b{display:block;margin-bottom:8px}
+.bar{height:14px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cu);border-radius:99px;transition:width .4s}
+.unit{margin-top:34px}
+.uhead{border-radius:16px;padding:16px 18px;color:#fff;background:var(--cy2)}
+.unit:nth-child(odd) .uhead{background:var(--cu2)}
+.uhead small{font-weight:800;opacity:.85}.uhead h3{margin:2px 0 2px;font-size:22px;line-height:1.15}.uhead p{margin:0;font-size:15px;opacity:.92}
+.path{position:relative;display:grid;gap:30px;padding:30px 0 6px;justify-items:center}
+.node{display:grid;justify-items:center;gap:8px;width:220px}
+.node:nth-child(even){transform:translateX(70px)}.node:nth-child(odd){transform:translateX(-70px)}
+.pad{width:82px;height:76px;border-radius:50%;border:0;position:relative;background:var(--cu);box-shadow:0 8px 0 var(--cu2);display:grid;place-items:center;transition:transform .1s}
+.pad::after{content:"";position:absolute;inset:14px;border-radius:50%;border:3px solid rgba(255,255,255,.55)}
+.pad svg{width:32px;height:32px;fill:#fff}
+.pad:active{transform:translateY(5px);box-shadow:0 3px 0 var(--cu2)}
+.pad.done{background:var(--ok);box-shadow:0 8px 0 var(--ok2)}
+.pad.lock{background:var(--lock);box-shadow:0 8px 0 var(--line);cursor:not-allowed}
+.pad.lock svg{fill:var(--mute)}
+.node span{font-weight:800;text-align:center;font-size:15px;line-height:1.25}
+.node em{font-style:normal;color:var(--mute);font-size:13px}
+.path svg.trace{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.foot{margin-top:40px;text-align:center;color:var(--mute);font-size:14px}
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;padding:10px}
+/* leçon */
+.lesson{position:fixed;inset:0;z-index:10;background:var(--bg);display:none;flex-direction:column}
+.lesson.on{display:flex}
+.lhead{max-width:720px;width:100%;margin:auto;margin-top:0;display:flex;align-items:center;gap:14px;padding:16px}
+.x{width:44px;height:44px;border:0;background:none;font-size:28px;line-height:1;color:var(--mute)}
+.lhead .bar{flex:1}
+.hearts{display:flex;gap:2px}.hearts svg{width:24px;height:24px}
+.qzone{flex:1;overflow:auto;max-width:720px;width:100%;margin:0 auto;padding:10px 16px 20px}
+.qzone h4{font-size:clamp(22px,4vw,28px);line-height:1.2;margin:10px 0 22px}
+.qzone code,.opt code{background:var(--line);padding:1px 6px;border-radius:6px;font-size:.92em}
+.opts{display:grid;gap:12px}
+.opt{text-align:start;min-height:56px;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);box-shadow:0 4px 0 var(--line);font-weight:700;font-size:17px}
+.opt.sel{border-color:var(--cy);box-shadow:0 4px 0 var(--cy2);background:light-dark(#e6f7f9,#163246)}
+.opt.good{border-color:var(--ok);box-shadow:0 4px 0 var(--ok2)}
+.opt.bad{border-color:var(--red);box-shadow:0 4px 0 #a92f33}
+.opt:disabled{cursor:default}
+.lfoot{border-top:2px solid var(--line);padding:16px}
+.lfoot .in{max-width:720px;margin:auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.lfoot.good{background:light-dark(#dff3e6,#13301f);border-color:var(--ok)}
+.lfoot.bad{background:light-dark(#fde3e3,#3a1719);border-color:var(--red)}
+.fb{flex:1 1 300px}.fb b{display:block;font-size:19px}.fb p{margin:2px 0 0;font-size:15px}
+.lfoot.good .fb b{color:var(--ok)}.lfoot.bad .fb b{color:var(--red)}
+.go{min-height:52px;padding:0 28px;border:0;border-radius:14px;background:var(--cu);box-shadow:0 5px 0 var(--cu2);color:#fff;font-weight:900;font-size:17px;margin-inline-start:auto}
+.go:disabled{background:var(--lock);box-shadow:0 5px 0 var(--line);color:var(--mute);cursor:not-allowed}
+.cours{max-width:66ch}
+.cours .tag{display:inline-block;font-weight:800;font-size:13px;color:#fff;background:var(--cy2);border-radius:99px;padding:3px 12px}
+.cours h4{margin:10px 0 14px}
+.cours h5{font-size:18px;margin:22px 0 6px}
+.cours p,.cours li{font-size:16.5px}
+.cours ul{padding-inline-start:20px;margin:6px 0}.cours li{margin:4px 0}
+.cours pre{background:#111829;color:#e6ebf7;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5;margin:10px 0}
+.cours pre code{background:none;padding:0;color:inherit}
+.cours .key{border-inline-start:4px solid var(--cu);background:var(--card);padding:10px 14px;border-radius:0 12px 12px 0;margin-top:20px}
+.qtag{display:inline-block;font-weight:800;font-size:13px;color:#fff;background:var(--cu2);border-radius:99px;padding:3px 12px}
+.ans{width:100%;min-height:56px;font:700 18px/1.3 ui-monospace,Menlo,Consolas,monospace;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.ans:focus{outline:none;border-color:var(--cy)}.ans.good{border-color:var(--ok)}.ans.bad{border-color:var(--red)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.rev{margin-top:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--card);border:2px solid var(--cu);border-radius:16px;padding:14px 16px}
+.rev div{flex:1 1 260px}.rev p{margin:2px 0 0;color:var(--mute);font-size:15px}.rev .go{margin:0}
+.end{display:grid;place-items:center;text-align:center;gap:10px;padding:40px 10px}
+.end h4{margin:0}.end .big{font-size:52px;font-weight:900;color:var(--cu);line-height:1}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(5,8,18,.6);display:none;place-items:center;padding:16px}
+.modal.on{display:grid}.modal div{background:var(--card);border-radius:18px;padding:22px;max-width:380px}
+.modal h4{margin:0 0 6px;font-size:20px}.modal p{margin:0 0 16px;color:var(--mute)}
+.modal .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.ghost{min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--line);background:none;font-weight:800}
+@media(max-width:600px){.node:nth-child(even){transform:translateX(44px)}.node:nth-child(odd){transform:translateX(-44px)}.node{width:180px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <h1>Parcours Info</h1>
+  <div class="stat" title="Série de jours"><svg viewBox="0 0 24 24"><path fill="#e8833a" d="M12 2c1 4 5 5.5 5 10.5A5 5 0 0 1 7 12.5c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg><span id="streak">0</span></div>
+  <div class="stat" title="Points d'expérience"><svg viewBox="0 0 24 24"><path fill="#2bb3c0" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg><span id="xp">0</span>&nbsp;XP</div>
+</div></header>
+
+<main class="wrap">
+  <section class="intro">
+    <h2>6 mois pour des compétences solides</h2>
+    <p>Une unité par mois, deux leçons par unité. Chaque leçon commence par un cours, puis un quiz de 3 questions avec 3 cœurs. Termine-la pour débloquer la suivante.</p>
+    <div class="goal"><b id="goalTxt">0 / 12 leçons terminées</b><div class="bar"><i id="goalBar" style="width:0"></i></div></div>
+  </section>
+  <div id="revBox"></div>
+  <div id="units"></div>
+  <p class="foot">Ta progression est enregistrée dans ce navigateur.<br><button class="link" id="resetBtn">Recommencer à zéro</button></p>
+</main>
+
+<section class="lesson" id="lesson" aria-modal="true" role="dialog">
+  <div class="lhead"><button class="x" id="quit" aria-label="Quitter la leçon">×</button><div class="bar"><i id="lbar" style="width:0"></i></div><div class="hearts" id="hearts"></div></div>
+  <div class="qzone" id="qzone"></div>
+  <div class="lfoot" id="lfoot"><div class="in"><div class="fb" id="fb"></div><button class="go" id="go" disabled>Vérifier</button></div></div>
+</section>
+
+<div class="modal" id="modal"><div><h4 id="mT"></h4><p id="mP"></p><div class="row"><button class="ghost" id="mNo">Annuler</button><button class="go" id="mYes">Confirmer</button></div></div></div>
+
+<script>
+{
+const U=[
+{t:"Linux, réseaux et premiers pas en Python",m:"Mois 1",d:"Le terminal, le fonctionnement d'un réseau, tes premières lignes de code.",L:[
+{t:"Linux et le terminal",q:[
+["Quelle commande affiche le contenu d'un dossier ?",["ls","cd","mkdir","rm"],0,"ls liste les fichiers ; cd change de dossier."],
+["Quelle commande crée un nouveau dossier ?",["touch","mkdir","mv","cat"],1,"mkdir = make directory. touch crée un fichier vide."],
+["À quoi sert <code>chmod</code> ?",["Changer de dossier","Modifier les permissions d'un fichier","Copier un fichier","Installer un logiciel"],1,"chmod change les droits de lecture, d'écriture et d'exécution."],
+["Écris la commande qui manque pour entrer dans le dossier Mois1 :<br><code>____ Mois1</code>","INPUT",["cd"],"cd (change directory) déplace dans un dossier ; cd .. remonte d'un niveau."]]},
+{t:"Réseaux et Modbus TCP",q:[
+["Quel est le rôle du DNS ?",["Chiffrer les échanges","Traduire un nom de domaine en adresse IP","Attribuer le Wi-Fi","Accélérer le réseau"],1,"Le DNS transforme « exemple.com » en une adresse IP."],
+["Quel port utilise Modbus TCP par défaut ?",["80","443","502","22"],2,"502 est le port réservé à Modbus TCP. 80 et 443 servent au web, 22 à SSH."],
+["Quelle commande vérifie qu'une machine répond sur le réseau ?",["ping","grep","ls","sudo"],0,"ping envoie des paquets et mesure le temps de réponse."]]}]},
+{t:"Python solide",m:"Mois 2",d:"Fonctions, fichiers, erreurs, et calculs pour l'ingénieur.",L:[
+{t:"Les bases de Python",q:[
+["Que affiche <code>print(7 // 2)</code> ?",["3.5","3","4","1"],1,"// est la division entière : 7 // 2 donne 3."],
+["Quel est le type de <code>\"4.5\"</code> ?",["float","int","str","bool"],2,"Les guillemets en font une chaîne de caractères (str)."],
+["Capteur 4-20 mA pour 0-10 bar : combien de bar pour 12 mA ?",["4 bar","5 bar","6 bar","7,5 bar"],1,"(12 − 4) / 16 × 10 = 5 bar."],
+["Écris le mot qui manque pour convertir la saisie en nombre décimal :<br><code>courant = ____(input(\"mA : \"))</code>","INPUT",["float"],"input() renvoie du texte ; float() le convertit en nombre décimal."]]},
+{t:"Fonctions, fichiers et erreurs",q:[
+["Quel mot-clé définit une fonction ?",["func","function","def","lambda"],2,"En Python : def nom(paramètres):"],
+["Quel bloc permet d'intercepter une erreur ?",["if / else","try / except","for / in","while"],1,"try exécute le code, except gère l'erreur sans arrêter le programme."],
+["Quel module standard lit facilement un fichier CSV ?",["os","csv","math","random"],1,"Le module csv lit et écrit les fichiers séparés par des virgules."],
+["Écris le mot qui manque pour parcourir toutes les mesures :<br><code>____ v in valeurs:</code>","INPUT",["for"],"for v in valeurs: répète le bloc pour chaque élément de la liste."]]}]},
+{t:"Git, algorithmique et stock v1",m:"Mois 3",d:"Versionner ton code et construire ta première application de stock.",L:[
+{t:"Git et GitHub",q:[
+["Quelle commande enregistre tes modifications dans l'historique ?",["git push","git commit","git init","git clone"],1,"commit enregistre localement ; push envoie ensuite vers GitHub."],
+["Quelle commande crée une nouvelle branche ?",["git branch nom","git log","git push","git status"],0,"git branch nom crée la branche ; git switch nom permet d'y aller."],
+["Quelle commande récupère les changements du dépôt distant ?",["git pull","git add","git commit","git diff"],0,"pull télécharge et fusionne les changements distants."]]},
+{t:"Algorithmique et logique de stock",q:[
+["La recherche dichotomique exige une liste…",["vide","triée","de nombres pairs","de texte"],1,"Elle coupe la liste en deux à chaque étape : il faut donc qu'elle soit triée."],
+["Complexité d'une recherche séquentielle sur n éléments ?",["O(1)","O(log n)","O(n)","O(n²)"],2,"Dans le pire cas, on regarde chacun des n éléments."],
+["Stock initial 50, entrées 30, sorties 45. Stock final ?",["35","25","125","65"],0,"50 + 30 − 45 = 35."]]}]},
+{t:"Bases de données SQL",m:"Mois 4",d:"Stocker, relier et interroger tes données de stock.",L:[
+{t:"Requêtes SQL",q:[
+["Quelle instruction lit des données ?",["INSERT","SELECT","UPDATE","DELETE"],1,"SELECT colonnes FROM table…"],
+["Quelle clause filtre les lignes ?",["ORDER BY","WHERE","FROM","LIMIT"],1,"WHERE quantite < 5 ne garde que les produits en stock bas."],
+["À quoi sert une clé primaire ?",["Chiffrer la table","Identifier chaque ligne de façon unique","Trier les données","Relier deux bases"],1,"Chaque produit a un id unique, par exemple."],
+["Écris le mot-clé qui manque pour ne garder que le stock bas :<br><code>SELECT nom FROM produits ____ quantite &lt; 10;</code>","INPUT",["where"],"WHERE filtre les lignes selon une condition."]]},
+{t:"Relations et Python",q:[
+["Quelle clause combine deux tables liées ?",["JOIN","UNION","GROUP","MERGE"],0,"JOIN relie, par exemple, mouvements et produits via l'id du produit."],
+["Pour compter les produits par catégorie, on utilise :",["COUNT avec GROUP BY","SUM avec WHERE","ORDER BY seul","DISTINCT seul"],0,"SELECT categorie, COUNT(*) FROM produits GROUP BY categorie."],
+["Quel module Python se connecte à SQLite ?",["sqlite3","mysql","pandas","json"],0,"sqlite3 est inclus dans Python, sans installation."]]}]},
+{t:"Le web avec Flask",m:"Mois 5",d:"Mettre ton application de stock dans le navigateur.",L:[
+{t:"HTML et CSS",q:[
+["Quelle balise crée un lien ?",["&lt;link&gt;","&lt;a&gt;","&lt;href&gt;","&lt;url&gt;"],1,"&lt;a href=\"…\"&gt;texte&lt;/a&gt;"],
+["À quoi sert le CSS ?",["Stocker les données","La mise en forme de la page","Exécuter la logique serveur","Gérer la base de données"],1,"Couleurs, tailles, disposition : c'est le rôle du CSS."],
+["Quelle balise pour le titre principal d'une page ?",["&lt;title&gt;","&lt;h1&gt;","&lt;head&gt;","&lt;p&gt;"],1,"&lt;h1&gt; est visible dans la page ; &lt;title&gt; s'affiche dans l'onglet."],
+["Écris la balise ouvrante du titre principal, avec les chevrons :<br><code>____Mon stock&lt;/h1&gt;</code>","INPUT",["<h1>"],"&lt;h1&gt; ouvre le titre principal, &lt;/h1&gt; le ferme."]]},
+{t:"JavaScript et Flask",q:[
+["En JavaScript, quel mot déclare une variable modifiable ?",["const","let","def","var_mod"],1,"let peut changer ; const ne peut pas être réassignée."],
+["Écris le mot qui manque pour une valeur qui ne sera jamais réassignée :<br><code>____ SEUIL = 5;</code>","INPUT",["const"],"const déclare une constante ; let une variable modifiable."],
+["Qu'est-ce que Flask ?",["Une base de données","Un framework web en Python","Un éditeur de code","Un langage"],1,"Flask relie des adresses (routes) à des fonctions Python."],
+["Quel code HTTP signifie « page introuvable » ?",["200","301","404","500"],2,"200 = OK, 500 = erreur serveur, 404 = introuvable."]]}]},
+{t:"Spécialisation et visibilité",m:"Mois 6",d:"Relier capteurs et logiciel, et montrer ton travail.",L:[
+{t:"Informatique industrielle",q:[
+["Quel avantage de l'ESP32 sur un Arduino Uno ?",["Plus de broches 5 V","Le Wi-Fi intégré","Pas besoin de programme","Un écran intégré"],1,"L'ESP32 envoie directement ses mesures sur le réseau."],
+["Quelle bibliothèque Python lit un port série (Arduino) ?",["pyserial","requests","flask","numpy"],0,"pip install pyserial, puis import serial."],
+["Que signifie SCADA ?",["Système de calcul automatique","Supervision et acquisition de données","Standard de câblage","Protocole Wi-Fi industriel"],1,"Supervisory Control And Data Acquisition : surveiller et piloter un procédé."]]},
+{t:"Portfolio et bonnes pratiques",q:[
+["Quel fichier présente un projet sur GitHub ?",["index.html","README.md","main.py","LICENSE"],1,"Le README explique le but, l'installation et l'utilisation."],
+["Quelle est la bonne façon d'utiliser l'IA pour apprendre ?",["Copier la solution complète","Essayer seul, puis demander une explication","Ne jamais l'utiliser","Lui faire écrire tout le projet"],1,"Chercher d'abord, puis comprendre : c'est ce qui construit la compétence."],
+["Quel fichier liste les dépendances d'un projet Python ?",["requirements.txt","setup.html","deps.csv","config.ini"],0,"pip install -r requirements.txt réinstalle tout d'un coup."]]}]}
+];
+const K=[
+`<h5>Le terminal, c'est quoi ?</h5><p>Le terminal permet de piloter l'ordinateur avec des commandes écrites. Sous Linux, tout part de la racine <code>/</code>, et ton dossier personnel s'appelle <code>~</code>.</p>
+<h5>Les commandes essentielles</h5><ul><li><code>pwd</code> : affiche le dossier où tu te trouves.</li><li><code>ls</code> : liste le contenu (<code>ls -l</code> pour les détails).</li><li><code>cd dossier</code> : entre dans un dossier ; <code>cd ..</code> remonte d'un niveau.</li><li><code>mkdir</code> crée un dossier, <code>touch</code> crée un fichier vide.</li><li><code>cp</code> copie, <code>mv</code> déplace ou renomme, <code>rm</code> supprime.</li><li><code>cat</code> affiche un fichier, <code>grep mot fichier</code> cherche un mot dedans.</li><li><code>sudo apt install paquet</code> installe un logiciel (droits administrateur).</li></ul>
+<h5>Les permissions</h5><p>Chaque fichier a trois droits : lecture (r), écriture (w), exécution (x), pour le propriétaire, le groupe et les autres. <code>chmod</code> les modifie.</p>
+<pre><code>mkdir -p Apprentissage/Mois1
+cd Apprentissage/Mois1
+touch notes.txt
+echo 'ls -l' &gt; voir.sh
+chmod +x voir.sh
+./voir.sh</code></pre>
+<p class="key"><b>À retenir :</b> <code>rm</code> efface définitivement, sans corbeille. Vérifie toujours avant de valider.</p>`,
+`<h5>Les notions de base</h5><ul><li><b>Adresse IP</b> : identifie une machine sur le réseau, par exemple <code>192.168.1.10</code>.</li><li><b>Masque</b> : délimite le réseau local (<code>255.255.255.0</code>, noté <code>/24</code>).</li><li><b>Passerelle</b> : le routeur qui mène vers les autres réseaux et internet.</li><li><b>DNS</b> : traduit un nom (exemple.com) en adresse IP.</li><li><b>Port</b> : identifie un service sur une machine. 80 pour HTTP, 443 pour HTTPS, 22 pour SSH, 502 pour Modbus TCP.</li><li><b>TCP</b> est fiable (accusés de réception) ; <b>UDP</b> est plus rapide mais sans garantie.</li></ul>
+<h5>Modbus TCP</h5><p>Un client (le « maître », souvent un PC ou un superviseur) interroge un serveur (l'« esclave » : automate, variateur, centrale de mesure). Les données sont rangées dans des registres :</p><ul><li><b>Coils</b> : bits en lecture/écriture (commandes marche/arrêt).</li><li><b>Discrete inputs</b> : bits en lecture seule (états, contacts).</li><li><b>Input registers</b> : mots de 16 bits en lecture seule (mesures).</li><li><b>Holding registers</b> : mots de 16 bits en lecture/écriture (consignes).</li></ul>
+<h5>Les commandes de diagnostic</h5><pre><code>ping 192.168.1.1      # la machine répond-elle ?
+ip a                  # mes adresses (ipconfig sous Windows)
+traceroute google.com # le chemin suivi (tracert sous Windows)
+nslookup google.com   # interroger le DNS</code></pre>
+<p class="key"><b>À retenir :</b> IP = quelle machine, port = quel service sur cette machine.</p>`,
+`<h5>Variables et types</h5><p>Une variable stocke une valeur. Les types principaux : <code>int</code> (entier), <code>float</code> (décimal), <code>str</code> (texte, entre guillemets), <code>bool</code> (<code>True</code>/<code>False</code>).</p>
+<h5>Les opérateurs</h5><ul><li><code>/</code> division décimale : <code>7 / 2</code> donne <code>3.5</code>.</li><li><code>//</code> division entière : <code>7 // 2</code> donne <code>3</code>.</li><li><code>%</code> reste : <code>7 % 2</code> donne <code>1</code>. <code>**</code> puissance.</li></ul>
+<h5>Conditions et boucles</h5><p><code>if</code> / <code>elif</code> / <code>else</code> choisissent quoi faire ; <code>for</code> répète pour chaque élément, <code>while</code> répète tant qu'une condition est vraie. L'indentation (4 espaces) délimite les blocs.</p>
+<h5>Exemple : capteur 4-20 mA</h5><p>Formule : valeur = min + (I − 4) / 16 × (max − min). Le 16 vient de 20 − 4, l'étendue du signal.</p>
+<pre><code>courant = float(input("Courant en mA : "))
+if courant &lt; 4 or courant &gt; 20:
+    print("Signal hors plage : défaut capteur ?")
+else:
+    pression = (courant - 4) / 16 * 10
+    print(f"Pression : {pression:.2f} bar")</code></pre>
+<p class="key"><b>À retenir :</b> <code>input()</code> renvoie toujours du texte. Convertis avec <code>float()</code> ou <code>int()</code> avant de calculer.</p>`,
+`<h5>Les fonctions</h5><p>Une fonction regroupe du code réutilisable. On la définit avec <code>def</code> et elle renvoie un résultat avec <code>return</code>.</p>
+<pre><code>def puissance(u, i):
+    return u * i
+
+print(puissance(230, 2))  # 460</code></pre>
+<h5>Listes et dictionnaires</h5><p>Une liste range des valeurs dans l'ordre : <code>[12.5, 13.1, 12.9]</code>. Un dictionnaire associe des clés à des valeurs : <code>{"vis": 120, "écrou": 80}</code>.</p>
+<h5>Fichiers et erreurs</h5><p><code>with open(...)</code> ouvre un fichier et le referme tout seul. Le module <code>csv</code> lit les tableaux. <code>try</code> / <code>except</code> évite qu'une mauvaise ligne arrête tout le programme.</p>
+<pre><code>import csv
+
+def lire_mesures(chemin):
+    valeurs = []
+    with open(chemin, newline="") as f:
+        for ligne in csv.DictReader(f):
+            try:
+                valeurs.append(float(ligne["temperature"]))
+            except ValueError:
+                print("Ligne ignorée :", ligne)
+    return valeurs
+
+m = lire_mesures("mesures.csv")
+print("Moyenne :", sum(m) / len(m), "Max :", max(m))</code></pre>
+<p class="key"><b>Pour aller plus loin :</b> <code>numpy</code> pour les calculs sur des tableaux, <code>matplotlib</code> pour tracer des courbes. Installe-les avec <code>pip install numpy matplotlib</code>.</p>`,
+`<h5>Pourquoi Git ?</h5><p>Git garde l'historique de ton code : tu peux revenir en arrière, travailler sur plusieurs idées en parallèle et collaborer. GitHub héberge ce dépôt en ligne et sert de vitrine.</p>
+<h5>Le cycle de travail</h5><ul><li><code>git init</code> crée un dépôt ; <code>git clone url</code> en copie un existant.</li><li><code>git add fichier</code> prépare les changements.</li><li><code>git commit -m "message"</code> les enregistre dans l'historique local.</li><li><code>git push</code> envoie vers GitHub ; <code>git pull</code> récupère les changements distants.</li><li><code>git status</code> et <code>git log</code> montrent l'état et l'historique.</li></ul>
+<h5>Les branches</h5><p>Une branche permet de tester une idée sans casser la version qui marche.</p>
+<pre><code>git branch alertes      # créer la branche
+git switch alertes      # aller dessus
+# ... modifier, add, commit ...
+git switch main
+git merge alertes       # intégrer le travail</code></pre>
+<p class="key"><b>À retenir :</b> des petits commits fréquents avec des messages clairs (« Ajoute l'alerte de stock bas ») valent mieux qu'un énorme commit.</p>`,
+`<h5>Algorithme et complexité</h5><p>Un algorithme est une suite d'étapes pour résoudre un problème. Sa complexité indique comment le temps augmente quand les données grossissent.</p>
+<ul><li><b>Recherche séquentielle</b> : on regarde chaque élément un par un. Au pire n étapes : <b>O(n)</b>.</li><li><b>Recherche dichotomique</b> : sur une liste <b>triée</b>, on regarde le milieu et on élimine la moitié à chaque fois. Environ 10 étapes pour 1 000 éléments : <b>O(log n)</b>.</li></ul>
+<h5>La logique d'un stock</h5><p>Stock final = stock initial + entrées − sorties. On déclenche une alerte quand le stock passe sous un seuil, et on refuse une sortie supérieure au stock disponible.</p>
+<pre><code>stock = {"vis M6": 50}
+SEUIL = 10
+
+def sortie(produit, qte):
+    if qte &gt; stock[produit]:
+        print("Stock insuffisant")
+        return
+    stock[produit] -= qte
+    if stock[produit] &lt; SEUIL:
+        print("Alerte : stock bas pour", produit)
+
+stock["vis M6"] += 30   # entrée
+sortie("vis M6", 45)    # reste 35</code></pre>
+<p class="key"><b>À retenir :</b> avant de coder, écris les règles en français (entrée, sortie, alerte, refus). Le code devient ensuite une traduction.</p>`,
+`<h5>Une base relationnelle</h5><p>Les données sont rangées dans des <b>tables</b> : chaque ligne est un enregistrement, chaque colonne un champ. La <b>clé primaire</b> identifie chaque ligne de façon unique (souvent un <code>id</code>).</p>
+<pre><code>CREATE TABLE produits (
+  id INTEGER PRIMARY KEY,
+  nom TEXT NOT NULL,
+  categorie TEXT,
+  quantite INTEGER DEFAULT 0
+);</code></pre>
+<h5>Les quatre opérations</h5><pre><code>INSERT INTO produits (nom, categorie, quantite)
+  VALUES ('Vis M6', 'Visserie', 50);
+
+SELECT nom, quantite FROM produits
+  WHERE quantite &lt; 10
+  ORDER BY quantite;
+
+UPDATE produits SET quantite = 35 WHERE id = 1;
+
+DELETE FROM produits WHERE id = 1;</code></pre>
+<p class="key"><b>Attention :</b> un <code>UPDATE</code> ou un <code>DELETE</code> sans <code>WHERE</code> modifie ou efface <b>toutes</b> les lignes de la table.</p>`,
+`<h5>Relier des tables</h5><p>Une <b>clé étrangère</b> est une colonne qui pointe vers la clé primaire d'une autre table. Par exemple, chaque mouvement de stock indique le <code>produit_id</code> concerné. <code>JOIN</code> réunit les deux tables.</p>
+<pre><code>SELECT p.nom, m.type, m.quantite, m.date
+FROM mouvements m
+JOIN produits p ON p.id = m.produit_id;</code></pre>
+<h5>Regrouper et compter</h5><p><code>GROUP BY</code> forme des groupes, et <code>COUNT</code>, <code>SUM</code> ou <code>AVG</code> calculent sur chaque groupe.</p>
+<pre><code>SELECT categorie, COUNT(*) AS nb, SUM(quantite) AS total
+FROM produits GROUP BY categorie;</code></pre>
+<h5>Depuis Python avec sqlite3</h5><pre><code>import sqlite3
+con = sqlite3.connect("stock.db")
+cur = con.cursor()
+cur.execute("SELECT nom FROM produits WHERE quantite &lt; ?", (10,))
+print(cur.fetchall())
+con.close()</code></pre>
+<p class="key"><b>À retenir :</b> passe toujours les valeurs avec <code>?</code> plutôt que de les coller dans le texte de la requête. Ça protège contre les injections SQL.</p>`,
+`<h5>HTML : la structure</h5><p>Le HTML décrit le contenu avec des balises : <code>&lt;h1&gt;</code> pour le titre principal, <code>&lt;p&gt;</code> pour un paragraphe, <code>&lt;a href="..."&gt;</code> pour un lien, <code>&lt;img&gt;</code> pour une image, <code>&lt;ul&gt;</code>/<code>&lt;li&gt;</code> pour une liste, <code>&lt;form&gt;</code> et <code>&lt;input&gt;</code> pour un formulaire.</p>
+<p><code>&lt;title&gt;</code>, placé dans <code>&lt;head&gt;</code>, s'affiche dans l'onglet du navigateur, pas dans la page.</p>
+<pre><code>&lt;h1&gt;Mon stock&lt;/h1&gt;
+&lt;p class="alerte"&gt;3 produits en stock bas&lt;/p&gt;
+&lt;a href="/produits"&gt;Voir les produits&lt;/a&gt;</code></pre>
+<h5>CSS : la mise en forme</h5><p>Le CSS choisit des éléments (sélecteurs) et leur applique des propriétés : couleurs, tailles, marges, disposition.</p>
+<pre><code>h1 { color: #14192b; font-size: 32px; }
+.alerte { color: white; background: crimson; padding: 8px; }</code></pre>
+<p class="key"><b>À retenir :</b> HTML = ce qu'il y a dans la page, CSS = comment ça s'affiche.</p>`,
+`<h5>JavaScript : l'interactivité</h5><p>JavaScript fait réagir la page dans le navigateur. <code>let</code> déclare une variable modifiable, <code>const</code> une valeur qu'on ne réassigne pas.</p>
+<pre><code>let quantite = 10;
+const SEUIL = 5;
+document.querySelector("#retirer").addEventListener("click", () =&gt; {
+  quantite--;
+  if (quantite &lt; SEUIL) alerte.textContent = "Stock bas";
+});</code></pre>
+<h5>HTTP : requête et réponse</h5><p>Le navigateur envoie une requête (GET pour lire, POST pour envoyer un formulaire) et le serveur répond avec un code : <b>200</b> OK, <b>404</b> introuvable, <b>500</b> erreur du serveur.</p>
+<h5>Flask : le serveur en Python</h5><p>Flask associe une adresse (route) à une fonction Python qui renvoie la page.</p>
+<pre><code>from flask import Flask, render_template
+app = Flask(__name__)
+
+@app.route("/produits")
+def produits():
+    liste = [{"nom": "Vis M6", "quantite": 35}]
+    return render_template("produits.html", produits=liste)
+
+app.run(debug=True)</code></pre>
+<p class="key"><b>À retenir :</b> le navigateur demande une route, Flask exécute la fonction, interroge la base, et renvoie du HTML.</p>`,
+`<h5>La chaîne d'acquisition</h5><p>Capteur → microcontrôleur (Arduino, ESP32) → PC ou serveur (liaison série USB ou Wi-Fi) → base de données → tableau de bord. C'est exactement ce que fait un système de supervision industriel.</p>
+<h5>Arduino ou ESP32 ?</h5><ul><li><b>Arduino Uno</b> : simple, robuste, logique 5 V, pas de réseau intégré.</li><li><b>ESP32</b> : plus puissant, Wi-Fi et Bluetooth intégrés, mais logique <b>3,3 V</b> : attention à ne pas lui envoyer du 5 V sur ses broches.</li></ul>
+<h5>Lire l'Arduino depuis Python</h5><pre><code># pip install pyserial
+import serial
+port = serial.Serial("COM3", 9600, timeout=1)  # /dev/ttyUSB0 sous Linux
+while True:
+    ligne = port.readline().decode().strip()
+    if ligne:
+        print("Mesure :", ligne)</code></pre>
+<h5>SCADA</h5><p><b>Supervisory Control And Data Acquisition</b> : un système qui collecte les mesures d'un procédé, les affiche, déclenche des alarmes et permet d'envoyer des commandes. Ton projet du mois 6 en est une version miniature.</p>
+<p class="key"><b>À retenir :</b> ton profil électrique + informatique est un vrai atout ici : tu comprends à la fois le signal et le logiciel.</p>`,
+`<h5>Un portfolio qui prouve tes compétences</h5><p>Un recruteur regarde peu de choses : 3 ou 4 projets propres valent mieux que 20 projets abandonnés.</p>
+<h5>Un bon README contient</h5><ul><li>Le but du projet en une phrase, et une capture d'écran.</li><li>Les technologies utilisées (Python, SQLite, Flask...).</li><li>Comment l'installer et le lancer.</li><li>Ce que tu as appris ou les difficultés résolues.</li></ul>
+<h5>Les dépendances</h5><pre><code>pip freeze &gt; requirements.txt     # enregistrer
+pip install -r requirements.txt   # réinstaller ailleurs</code></pre>
+<h5>Bien utiliser l'IA</h5><p>Cherche seul d'abord (environ 20 minutes), puis demande une <b>explication</b> plutôt que la solution. Réécris ensuite le code toi-même : c'est là que la compétence se construit.</p>
+<h5>Ta visibilité</h5><ul><li>Profil LinkedIn avec le lien vers ton GitHub.</li><li>Chaque projet décrit en termes de résultat : « Application de gestion de stock avec alertes et historique ».</li><li>Candidatures régulières à des stages et petites missions.</li></ul>
+<p class="key"><b>À retenir :</b> tes projets sont tes preuves. Montre-les.</p>`
+];
+const ALL=U.flatMap((u,ui)=>u.L.map((l,li)=>({...l,id:ui*2+li,u:ui})));
+const KEY="parcoursInfo6";
+let S={xp:0,done:{},streak:0,last:"",err:[]};
+try{const r=localStorage.getItem(KEY);if(r)S={...S,...JSON.parse(r)}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const day=d=>d.toISOString().slice(0,10);
+const today=()=>day(new Date());
+const yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
+if(!Array.isArray(S.err))S.err=[];S.err=S.err.filter(k=>{const[l,i]=k.split(":").map(Number);return ALL[l]&&ALL[l].q[i]});
+if(S.last&&S.last!==today()&&S.last!==yest())S.streak=0;
+const $=id=>document.getElementById(id);
+const IC={star:'<svg viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg>',
+check:'<svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>',
+lock:'<svg viewBox="0 0 24 24"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v13h14V9zm-8 0V7a3 3 0 0 1 6 0v2z"/></svg>'};
+const heart=on=>`<svg viewBox="0 0 24 24"><path fill="${on?'#e5484d':'var(--lock)'}" d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>`;
+const open=i=>i===0||!!S.done[i-1];
+
+function render(){
+  $("xp").textContent=S.xp;$("streak").textContent=S.streak;
+  const n=Object.keys(S.done).length;
+  $("goalTxt").textContent=`${n} / ${ALL.length} leçons terminées`;
+  $("goalBar").style.width=(n/ALL.length*100)+"%";
+  const e=S.err.length;$("revBox").innerHTML=e?`<div class="rev"><div><b>${e} question${e>1?"s":""} à revoir</b><p>Reprends tes erreurs, jusqu'à 6 à la fois. Une question réussie sort de la liste.</p></div><button class="go" id="revBtn">Réviser mes erreurs</button></div>`:"";
+  $("units").innerHTML=U.map((u,ui)=>`<section class="unit"><div class="uhead"><small>${u.m} · Unité ${ui+1}</small><h3>${u.t}</h3><p>${u.d}</p></div><div class="path">${
+    u.L.map((l,li)=>{const id=ui*2+li,d=S.done[id],o=open(id);
+      return `<div class="node"><button class="pad ${d?'done':o?'':'lock'}" data-id="${id}" aria-label="Leçon ${id+1} : ${l.t}${o?'':' (verrouillée)'}">${d?IC.check:o?IC.star:IC.lock}</button><span>${l.t}</span><em>${d?'Terminée · +'+d+' XP':o?'Leçon '+(id+1):'Verrouillée'}</em></div>`}).join('')
+  }</div></section>`).join('');
+}
+
+let C=null;
+function start(id,skip){C={l:ALL[id],i:0,hearts:3,ok:0,sel:null,checked:false,phase:skip?"quiz":"cours"};C.keys=C.l.q.map((_,i)=>id+":"+i);$("lesson").classList.add("on");document.body.style.overflow="hidden";if(skip)showQ();else showCours()}
+function showCours(){
+  $("lbar").style.width="0";
+  $("hearts").innerHTML=[0,1,2].map(()=>heart(true)).join('');
+  $("qzone").innerHTML=`<article class="cours"><span class="tag">Cours · Leçon ${C.l.id+1}</span><h4>${C.l.t}</h4>${K[C.l.id]}</article>`;
+  $("qzone").scrollTop=0;
+  $("lfoot").className="lfoot";$("fb").innerHTML="<p>Lis le cours, puis teste-toi avec 3 questions.</p>";
+  $("go").textContent="Commencer le quiz";$("go").disabled=false;
+}
+function close(){$("lesson").classList.remove("on");document.body.style.overflow="";C=null;render()}
+const norm=v=>v.trim().replace(/\s+/g," ").replace(/;$/,"").toLowerCase();
+const esc=v=>v.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isIn=q=>q[1]==="INPUT";
+function showQ(){
+  const q=C.l.q[C.i];C.sel=null;C.checked=false;
+  $("lbar").style.width=(C.i/C.l.q.length*100)+"%";
+  $("hearts").innerHTML=C.review?"":[0,1,2].map(k=>heart(k<C.hearts)).join('');
+  const tag=C.review?`<span class="qtag">Révision · ${ALL[+C.keys[C.i].split(":")[0]].t}</span>`:isIn(q)?'<span class="qtag">Exercice de code</span>':'';
+  $("qzone").innerHTML=`${tag}<h4>${q[0]}</h4>`+(isIn(q)
+    ?`<label class="sr" for="ans">Ta réponse</label><input id="ans" class="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Écris ta réponse ici">`
+    :`<div class="opts">${q[1].map((o,k)=>`<button class="opt" data-k="${k}">${o}</button>`).join('')}</div>`);
+  $("lfoot").className="lfoot";$("fb").innerHTML="";$("go").textContent="Vérifier";$("go").disabled=true;
+  if(isIn(q)){const inp=$("ans");inp.addEventListener("input",()=>{$("go").disabled=!inp.value.trim()});inp.focus()}
+}
+function check(){
+  const q=C.l.q[C.i],key=C.keys[C.i];let good;C.checked=true;
+  if(isIn(q)){const inp=$("ans"),v=norm(inp.value);good=q[2].some(a=>norm(a)===v);inp.disabled=true;inp.classList.add(good?"good":"bad")}
+  else{good=C.sel===q[2];document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;const k=+b.dataset.k;if(k===q[2])b.classList.add("good");else if(k===C.sel)b.classList.add("bad")})}
+  if(good){C.ok++;S.err=S.err.filter(k=>k!==key)}
+  else{if(!C.review)C.hearts--;if(!S.err.includes(key))S.err.push(key)}
+  save();
+  $("hearts").innerHTML=C.review?"":[0,1,2].map(k=>heart(k<C.hearts)).join('');
+  $("lfoot").className="lfoot "+(good?"good":"bad");
+  const sol=isIn(q)&&!good?`<p>Réponse attendue : <code>${esc(q[2][0])}</code></p>`:"";
+  $("fb").innerHTML=`<b>${good?"Bonne réponse !":"Pas tout à fait."}</b>${sol}<p>${q[3]}</p>`;
+  $("go").textContent="Continuer";
+}
+function next(){
+  if(!C.review&&C.hearts<=0)return finish(false);
+  C.i++;if(C.i>=C.l.q.length)return finish(true);showQ();
+}
+function bumpStreak(){const t=today();if(S.last!==t){S.streak=S.last===yest()?S.streak+1:1;S.last=t}}
+function finish(win){
+  $("lbar").style.width=win?"100%":$("lbar").style.width;
+  $("lfoot").className="lfoot";$("fb").innerHTML="";
+  if(C.review){
+    const gain=C.ok*5;S.xp+=gain;bumpStreak();save();
+    $("qzone").innerHTML=`<div class="end"><h4>Révision terminée</h4><div class="big">+${gain} XP</div><p>${C.ok} sur ${C.l.q.length} réussie${C.ok>1?'s':''}.<br>${S.err.length?`Il reste ${S.err.length} question${S.err.length>1?'s':''} à revoir.`:"Plus aucune erreur à revoir. Bravo !"}</p></div>`;
+    $("go").textContent="Retour au parcours";win=true;
+  }else if(win){
+    const gain=C.ok*10+(C.ok===C.l.q.length?5:0),id=C.l.id,first=!S.done[id];
+    S.xp+=gain;S.done[id]=Math.max(S.done[id]||0,gain);
+    bumpStreak();save();
+    $("qzone").innerHTML=`<div class="end"><h4>Leçon terminée !</h4><div class="big">+${gain} XP</div><p>${C.ok} bonne${C.ok>1?'s':''} réponse${C.ok>1?'s':''} sur ${C.l.q.length}${C.ok===C.l.q.length?' · bonus sans faute +5':''}.<br>Série : ${S.streak} jour${S.streak>1?'s':''}.${first&&id+1<ALL.length?'<br>Leçon suivante débloquée.':''}</p></div>`;
+    $("go").textContent="Retour au parcours";
+  }else{
+    $("qzone").innerHTML=`<div class="end"><h4>Plus de cœurs</h4><div class="big">0 / 3</div><p>Pas grave : relis le cours et recommence. Tes erreurs sont gardées pour la révision.</p></div>`;
+    $("go").textContent="Réessayer";
+  }
+  $("go").disabled=false;C.endWin=win;C.ended=true;
+}
+function startReview(){
+  const keys=S.err.slice(0,6);if(!keys.length)return;
+  C={review:true,keys,l:{t:"Révision",id:-1,q:keys.map(k=>{const[l,i]=k.split(":").map(Number);return ALL[l].q[i]})},i:0,hearts:3,ok:0,phase:"quiz"};
+  $("lesson").classList.add("on");document.body.style.overflow="hidden";showQ();
+}
+$("revBox").addEventListener("click",e=>{if(e.target.closest("#revBtn"))startReview()});
+$("units").addEventListener("click",e=>{const b=e.target.closest(".pad");if(!b)return;const id=+b.dataset.id;if(open(id))start(id)});
+$("qzone").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||C.checked)return;C.sel=+b.dataset.k;document.querySelectorAll(".opt").forEach(o=>o.classList.toggle("sel",o===b));$("go").disabled=false});
+$("go").addEventListener("click",()=>{if(!C)return;if(C.phase==="cours"){C.phase="quiz";showQ();$("qzone").scrollTop=0;return}if(C.ended){if(C.endWin)close();else start(C.l.id);return}if(!C.checked)check();else next()});
+let mAct=null;
+const ask=(t,p,f)=>{$("mT").textContent=t;$("mP").textContent=p;mAct=f;$("modal").classList.add("on");$("mYes").focus()};
+$("mNo").addEventListener("click",()=>$("modal").classList.remove("on"));
+$("mYes").addEventListener("click",()=>{$("modal").classList.remove("on");mAct&&mAct()});
+$("quit").addEventListener("click",()=>{if(C&&!C.ended&&(C.i>0||C.checked))ask("Quitter la leçon ?","Ta progression dans cette leçon sera perdue.",close);else close()});
+$("resetBtn").addEventListener("click",()=>ask("Tout recommencer ?","Tes XP, ta série, tes leçons terminées et tes erreurs à revoir seront effacés.",()=>{S={xp:0,done:{},streak:0,last:"",err:[]};save();render()}));
+document.addEventListener("keydown",e=>{if(!C)return;if(e.key==="Enter"&&!$("go").disabled)$("go").click();if(e.target.tagName==="INPUT")return;const n=+e.key;if(n>=1&&n<=4&&!C.checked&&!C.ended){const b=document.querySelector(`.opt[data-k="${n-1}"]`);b&&b.click()}});
+render();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+}
+</script>
+</body>
+</html>
