@@ -1,6 +1,6 @@
 {
-  "name": "Parcours Info 6 mois",
-  "short_name": "Parcours Info",
+  "name": "Guide Info – l'informatique pour débutants",
+  "short_name": "Guide Info",
   "description": "Formation informatique en 6 mois : cours, quiz, exercices de code et révision.",
   "lang": "fr",
   "start_url": "./",
